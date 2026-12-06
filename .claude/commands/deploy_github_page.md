@@ -9,7 +9,7 @@ Deploy this project's static frontend to GitHub Pages **through GitHub Actions**
 Target repo: `$ARGUMENTS` (if empty, use `Jia-Wei-LEE/treasure-box-game-claude-test`).
 
 Background you must respect:
-- The build and deploy run on GitHub Actions, in `.github/workflows/deploy-pages.yml`. It only has a `workflow_dispatch` trigger, so pushing source doesn't deploy by itself; this command starts it. It runs `npm ci`, `npx vite build --base=./` (Vite outputs to `./build`), and publishes `build/` with `actions/upload-pages-artifact` + `actions/deploy-pages`. Don't change `vite.config.ts`.
+- The build and deploy run on GitHub Actions, in `.github/workflows/deploy-pages.yml`. It only has a `workflow_dispatch` trigger, so pushing source doesn't deploy by itself; this command starts it. It runs `npm ci`, `npx vite build --base=./` (Vite outputs to `./build`), and publishes `build/` with `actions/upload-pages-artifact` + `actions/deploy-pages`. Don't change `vite.config.ts`. The target repo uses SHA-256 object hashes, which `actions/checkout` can't fetch, so the workflow checks out with a plain `git clone`; don't switch it back.
 - The surrounding git repo is rooted at my home folder (`C:\Users\User`), not this project. **Never run `git add`, `git commit` or `git push` from the project folder or its parent repo.** Source is pushed from a throwaway clone in the scratchpad (step 4).
 - Don't ask me to type terminal commands; do everything yourself.
 
@@ -31,7 +31,7 @@ Steps:
    ```bash
    P=<project folder>; T=<scratchpad>/gh-src; R=https://github.com/<owner/repo>.git
    rm -rf "$T" && git clone -q "$R" "$T"            # an empty repo clones fine
-   git -C "$T" checkout -q -B main                    # start/continue main (other branches are untouched)
+   git -C "$T" checkout -q main 2>/dev/null || git -C "$T" checkout -q --orphan main   # continue main, or start it with no history (other branches are untouched)
    find "$T" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
    # Files to publish = what the project's .gitignore allows (read-only query, nothing is staged in the home repo):
    (cd "$P" && git ls-files --cached --others --exclude-standard . ) | grep -v -e '^\.claude/settings\.local\.json$' > "$T.list"
